@@ -1,0 +1,138 @@
+<!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Titan Predictor</title>
+  <style>
+    :root{
+      --bg1:#0f172a; /* deep navy */
+      --bg2:#071032; /* darker */
+      --card:#0b1220;
+      --accent:#ffd166; /* yellow */
+      --muted:#bfc7d6;
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;color:#e6eef8}
+    body{
+      background: linear-gradient(180deg,var(--bg1), var(--bg2));
+      display:flex;align-items:center;justify-content:center;padding:32px;
+    }
+    .container{width:380px;max-width:94%;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:28px 22px;box-shadow: 0 10px 30px rgba(2,6,23,0.6);}
+    .logo{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .bot{width:56px;height:56px;border-radius:50%;background:linear-gradient(180deg,#fff,#f0f0ff);display:flex;align-items:center;justify-content:center;color:#111;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,0.3)}
+    h1{margin:0;font-size:20px;letter-spacing:0.6px}
+    .powered{font-size:12px;color:var(--muted);margin-top:4px}.field{margin-top:18px}
+input[type="text"]{width:100%;padding:14px 16px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:var(--glass);color:var(--muted);font-size:15px}
+
+.big-circle{
+  width:220px;height:220px;border-radius:50%;background:linear-gradient(180deg,#f8fafc,#f3f4f6);display:flex;align-items:center;justify-content:center;margin:20px auto;border:8px solid rgba(255,255,255,0.03);box-shadow: inset 0 6px 18px rgba(0,0,0,0.12);
+}
+.result-text{font-weight:800;font-size:72px;color:#ef4444;}
+
+.btn{
+  display:block;width:100%;padding:14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#ffb703);color:#041426;font-weight:700;border:none;cursor:pointer;font-size:16px;box-shadow:0 8px 22px rgba(0,0,0,0.35)
+}
+.footer{margin-top:12px;text-align:center;color:var(--muted);font-size:13px}
+
+/* small helpers */
+.muted{color:var(--muted);font-size:13px}
+
+/* result styles for BIG / SMALL */
+.big{color:#10b981}
+.small{color:#ef4444}
+
+@media (max-width:420px){.big-circle{width:180px;height:180px}.result-text{font-size:56px}}
+
+  </style>
+</head>
+<body>
+  <div class="container" role="main">
+    <div class="logo">
+      <div class="bot">TP</div>
+      <div>
+        <h1>Titan Predictor</h1>
+        <div class="powered">Powered by Titan Predictor</div>
+      </div>
+    </div><label class="muted">Enter Period Number</label>
+<div class="field">
+  <input id="period" type="text" inputmode="numeric" placeholder="e.g. 10957" aria-label="Period number" />
+</div>
+
+<div class="big-circle" aria-live="polite">
+  <div id="result" class="result-text">—</div>
+</div>
+
+<button id="getBtn" class="btn">🎯 GET RESULT</button>
+
+<div class="footer">Powered by Titan Predictor • Quantum-style randomness</div>
+
+  </div>  <script>
+    (function(){
+      const btn = document.getElementById('getBtn');
+      const resultEl = document.getElementById('result');
+      const period = document.getElementById('period');
+
+      function showTemp(text, cls){
+        resultEl.textContent = text;
+        resultEl.classList.remove('big','small');
+        if(cls) resultEl.classList.add(cls);
+      }
+
+      function randomChoice(){
+        // A deterministic-but-random-looking mix using the input if any
+        const input = (period.value || '').trim();
+        // Use crypto if available for better randomness
+        let r;
+        try{
+          const arr = new Uint32Array(1);
+          window.crypto.getRandomValues(arr);
+          r = arr[0] / 0xffffffff;
+        }catch(e){
+          r = Math.random();
+        }
+
+        // If user provided a period number, mix it into randomness so same period won't always give same
+        if(input && /\d+/.test(input)){
+          const sum = input.split('').reduce((s,ch)=>s + ch.charCodeAt(0),0);
+          // combine sum and random
+          r = (r + (sum % 97)/97) % 1;
+        }
+
+        return r < 0.5 ? 'SMALL' : 'BIG';
+      }
+
+      btn.addEventListener('click', ()=>{
+        // button press animation
+        btn.disabled = true;
+        btn.textContent = '⌛ Getting...';
+        showTemp('...', '');
+
+        setTimeout(()=>{
+          const choice = randomChoice();
+          if(choice === 'BIG'){
+            showTemp('BIG','big');
+          }else{
+            showTemp('SMALL','small');
+          }
+
+          btn.disabled = false;
+          btn.textContent = '🎯 GET RESULT';
+        }, 700);
+      });
+
+      // Enter key triggers
+      period.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ btn.click(); } });
+
+      // accessibility: announce result when changed
+      const obs = new MutationObserver(()=>{
+        // no-op; but aria-live on the circle will announce
+      });
+      obs.observe(resultEl, {childList:true,characterData:true,subtree:true});
+
+    })();
+  </script></body>
+</html>
